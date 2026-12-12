@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>こえかけメガホン</title>
+<meta name="claude:search" content="iPhoneを拡声器がわりに使うための録音・再生アプリ。大きなボタンを押している間に声を録音し、離すとチャイムのあとに声を聞き取りやすく加工して最大音量で再生する。よく使う呼びかけを保存したり、文字の読み上げで鳴らしたりできる。メガホン、拡声器、呼び出しボタンのようなシンプルな画面。">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="メガホン">
+<meta name="theme-color" content="#ff4a1c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#120d0b);--ink:light-dark(#1a1412,#f6eee9);--sub:light-dark(#6b5e58,#b9aaa2);--line:light-dark(#eadfd9,#33261f);--card:light-dark(#fff4ee,#1e1511);--acc:#ff4a1c;--band:light-dark(#ff4a1c,#c9330f);--yel:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.band{padding-block:clamp(20px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:760px;margin:0 auto}
+h1,h2{font-family:"M PLUS Rounded 1c","Noto Sans JP",sans-serif;font-weight:800;line-height:1.1;margin:0}
+h1{font-size:clamp(28px,7vw,44px);color:#fff}
+h2{font-size:22px;margin-bottom:12px}
+header.band{background:var(--band);padding-top:max(20px,env(safe-area-inset-top,0px));padding-bottom:0}
+header p{color:#fff;opacity:.92;margin:6px 0 0}
+#stage{background:var(--band);color:#fff;text-align:center;padding-top:18px}
+#hold{position:relative;width:min(70vw,300px);aspect-ratio:1;border-radius:50%;border:0;background:#fff;color:var(--acc);cursor:pointer;display:grid;place-items:center;margin:0 auto;box-shadow:0 14px 0 rgba(0,0,0,.18),0 0 0 calc(var(--lv,0)*40px) rgba(255,210,63,.55);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;transition:transform .08s}
+#hold:active,#hold.rec{transform:translateY(6px);box-shadow:0 8px 0 rgba(0,0,0,.18),0 0 0 calc(var(--lv,0)*40px) rgba(255,210,63,.55)}
+#hold.rec{background:var(--yel);color:#1a1412}
+#hold svg{width:58%;height:auto;pointer-events:none}
+#hold span{position:absolute;bottom:16%;font:800 18px "M PLUS Rounded 1c",sans-serif;pointer-events:none}
+#status{font:800 20px "M PLUS Rounded 1c",sans-serif;min-height:1.6em;margin:18px 0 6px}
+#timer{opacity:.9;min-height:1.5em}
+.opts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px}
+.opts label,.seg{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.16);border-radius:999px;padding:6px 14px;min-height:44px;font-weight:700}
+.opts input[type=checkbox]{width:22px;height:22px;accent-color:#fff}
+.seg button{min-width:44px;min-height:34px;border-radius:999px;border:0;background:transparent;color:#fff;font:700 16px inherit;font-family:inherit;cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;color:var(--acc)}
+button{font-family:inherit}
+.btn{min-height:48px;padding:0 18px;border-radius:14px;border:2px solid var(--acc);background:var(--acc);color:#fff;font-weight:700;font-size:16px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--acc)}
+.btn:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
+#stopbar{position:fixed;left:0;right:0;bottom:0;padding:12px max(16px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-bottom,0px));background:#1a1412;display:none;justify-content:center;z-index:5}
+#stopbar.on{display:flex}
+#stop{min-height:56px;width:min(420px,100%);border:0;border-radius:16px;background:var(--yel);color:#1a1412;font:800 20px "M PLUS Rounded 1c",sans-serif;cursor:pointer}
+#last{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#last input,#addtts input{flex:1 1 180px;min-height:48px;font-size:16px;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+ul{list-style:none;margin:0;padding:0}
+li.clip{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+li.clip .play{flex:none;width:52px;height:52px;border-radius:50%;border:0;background:var(--acc);color:#fff;cursor:pointer;display:grid;place-items:center}
+li.clip .play svg{width:22px;height:22px}
+li.clip .nm{flex:1;font-weight:700;font-size:17px;overflow-wrap:anywhere}
+li.clip small{display:block;color:var(--sub);font-weight:400;font-size:13px}
+li.clip .del{flex:none;min-width:44px;min-height:44px;border:0;background:transparent;color:var(--sub);font-size:14px;cursor:pointer}
+#addtts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.note{background:var(--card);border-radius:14px;padding:14px 16px;margin:0 0 18px}
+.note b{color:var(--acc)}
+#nomic{display:none}
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.tips div{background:var(--card);border-radius:14px;padding:14px 16px}
+.tips b{display:block;font-family:"M PLUS Rounded 1c",sans-serif;font-size:17px;margin-bottom:4px}
+.muted{color:var(--sub);font-size:14px}
+footer{padding-bottom:110px}
+@media (prefers-reduced-motion:reduce){#hold{transition:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="in">
+<h1>こえかけメガホン</h1>
+<p>押して話す → 離すとチャイムのあと大きく流れます</p>
+</div></header>
+
+<section id="stage" class="band">
+<button id="hold" aria-label="押している間 録音">
+<svg viewBox="0 0 120 100" aria-hidden="true"><path d="M14 38h16l52-26v76L30 62H14a6 6 0 0 1-6-6V44a6 6 0 0 1 6-6z" fill="currentColor"/><path d="M30 62l8 26h12l-6-22" fill="currentColor" opacity=".75"/><path d="M92 36q10 14 0 28M100 26q18 24 0 48" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg>
+<span id="holdlbl">押して話す</span>
+</button>
+<div id="status">ボタンを押しながら話してください</div>
+<div id="timer"></div>
+<div class="opts">
+<label><input type="checkbox" id="optChime" checked>チャイム</label>
+<label><input type="checkbox" id="optAuto" checked>離したらすぐ再生</label>
+<div class="seg" role="group" aria-label="くり返し回数">くり返し
+<button data-r="1" aria-pressed="true">1</button><button data-r="2" aria-pressed="false">2</button><button data-r="3" aria-pressed="false">3</button>
+</div>
+</div>
+</section>
+
+<main class="band"><div class="in">
+<div class="note" id="nomic"><b>この画面ではマイクが使えません。</b>ここで試せるのはチャイムと読み上げだけです。録音するには、このページをSafariで自分のURLから開いてください（下の「使い方のコツ」参照）。</div>
+
+<h2>いまの録音</h2>
+<div id="last">
+<button class="btn" id="replay" disabled>もう一度鳴らす</button>
+<input id="saveName" placeholder="名前（例：ごはんだよ）" disabled>
+<button class="btn ghost" id="save" disabled>保存</button>
+</div>
+
+<h2 style="margin-top:32px">よく使う呼びかけ</h2>
+<ul id="list"></ul>
+<form id="addtts">
+<input id="ttsText" placeholder="読み上げる言葉を追加（例：おふろだよー）" maxlength="60">
+<button class="btn ghost" type="submit">追加</button>
+</form>
+<p class="muted">「読み上げ」はiPhoneの音声合成で鳴らします。自分の声で残したいときは、録音して「保存」してください。</p>
+</div></main>
+
+<section class="band" style="border-top:1px solid var(--line)"><div class="in">
+<h2>使い方のコツ</h2>
+<div class="tips">
+<div><b>本体の音量を最大に</b>側面のボタンで音量を上げきってから使います。スピーカー穴（下部）を呼びたい方向へ向けると届きやすくなります。</div>
+<div><b>マナーモードを確認</b>iPhoneの設定によっては消音モードで鳴らないことがあります。鳴らないときは消音を解除してください。</div>
+<div><b>遠くまで届けたいとき</b>Bluetoothスピーカーにつなぐと、本体よりずっと大きく鳴ります。録音→再生方式なのでハウリングしません。</div>
+<div><b>ホーム画面に追加</b>Safariの共有ボタン →「ホーム画面に追加」でアプリのように一発で開けます。</div>
+</div>
+</div></section>
+<footer></footer>
+
+<div id="stopbar"><button id="stop">■ 止める</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const hold=$('#hold'),statusEl=$('#status'),timerEl=$('#timer'),listEl=$('#list');
+const MAX_SEC=15;
+const PRESETS=[{id:'t1',type:'tts',name:'ごはんだよー！'},{id:'t2',type:'tts',name:'そろそろ帰るよー！'},{id:'t3',type:'tts',name:'こっちにおいでー！'}];
+let ctx=null,stream=null,proc=null,src=null,chunks=[],recording=false,recStart=0,tick=null,pressed=false;
+let lastClip=null,clips=[],repeat=1,playToken=0,current=[];
+const canMic=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&window.isSecureContext;
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const setSession=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}};
+function getCtx(){
+  if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC()}
+  if(ctx.state!=='running')ctx.resume().catch(()=>{});
+  return ctx;
+}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function setStatus(t){statusEl.textContent=t}
+
+/* ---------- storage (IndexedDB) ---------- */
+let dbp=null;
+function db(){
+  if(dbp)return dbp;
+  dbp=new Promise((res,rej)=>{try{const r=indexedDB.open('megaphone',1);r.onupgradeneeded=()=>r.result.createObjectStore('clips',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
+  return dbp;
+}
+async function dbAll(){try{const d=await db();return await new Promise((res,rej)=>{const q=d.transaction('clips').objectStore('clips').getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>rej(q.error)})}catch(e){return null}}
+async function dbPut(o){try{const d=await db();await new Promise((res,rej)=>{const t=d.transaction('clips','readwrite');t.objectStore('clips').put(o);t.oncomplete=res;t.onerror=()=>rej(t.error)});return true}catch(e){return false}}
+async function dbDel(id){try{const d=await db();await new Promise((res,rej)=>{const t=d.transaction('clips','readwrite');t.objectStore('clips').delete(id);t.oncomplete=res;t.onerror=()=>rej(t.error)})}catch(e){}}
+
+/* ---------- recording ---------- */
+async function startRec(){
+  if(recording)return;
+  if(!canMic){setStatus('ここではマイクが使えません');return}
+  stopPlay();
+  pressed=true;
+  const c=getCtx();
+  setSession('play-and-record');
+  hold.classList.add('rec');$('#holdlbl').textContent='準備中…';setStatus('マイク準備中…');
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:true}});
+  }catch(e){
+    hold.classList.remove('rec');$('#holdlbl').textContent='押して話す';
+    setStatus('マイクが許可されていません（設定 → Safari → マイク）');setSession('playback');return;
+  }
+  if(!pressed){releaseMic();hold.classList.remove('rec');$('#holdlbl').textContent='押して話す';setStatus('もう少し長く押してください');return}
+  chunks=[];recording=true;recStart=performance.now();
+  src=c.createMediaStreamSource(stream);
+  proc=c.createScriptProcessor(4096,1,1);
+  proc.onaudioprocess=e=>{
+    if(!recording)return;
+    const d=e.inputBuffer.getChannelData(0);chunks.push(new Float32Array(d));
+    let m=0;for(let i=0;i<d.length;i+=16){const v=Math.abs(d[i]);if(v>m)m=v}
+    hold.style.setProperty('--lv',Math.min(1,m*2.5).toFixed(2));
+  };
+  src.connect(proc);proc.connect(c.destination);
+  $('#holdlbl').textContent='録音中';setStatus('話してください…（離すと終了）');
+  tick=setInterval(()=>{const s=(performance.now()-recStart)/1000;timerEl.textContent=s.toFixed(1)+' 秒 / 最大 '+MAX_SEC+' 秒';if(s>=MAX_SEC)stopRec()},100);
+}
+function releaseMic(){
+  try{proc&&proc.disconnect();src&&src.disconnect()}catch(e){}
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  stream=null;proc=null;src=null;
+}
+async function stopRec(){
+  pressed=false;
+  if(!recording)return;
+  recording=false;clearInterval(tick);
+  const sr=ctx.sampleRate;
+  releaseMic();setSession('playback');
+  hold.classList.remove('rec');hold.style.setProperty('--lv',0);$('#holdlbl').textContent='押して話す';timerEl.textContent='';
+  let n=0;chunks.forEach(c=>n+=c.length);
+  const raw=new Float32Array(n);let o=0;chunks.forEach(c=>{raw.set(c,o);o+=c.length});chunks=[];
+  if(n<sr*0.4){setStatus('短すぎました。押したまま話してください');return}
+  setStatus('音を大きく整えています…');
+  const data=await enhance(raw,sr);
+  if(!data){setStatus('声が小さすぎて拾えませんでした');return}
+  lastClip={id:'r'+Date.now(),type:'rec',name:'',sr,data,created:Date.now()};
+  $('#replay').disabled=false;$('#save').disabled=false;$('#saveName').disabled=false;
+  setStatus('録音できました');
+  if($('#optAuto').checked)playItem(lastClip);
+}
+
+/* trim silence, cut lows the iPhone speaker can't play, lift voice band, compress, normalize */
+async function enhance(raw,sr){
+  let peak=0;for(let i=0;i<raw.length;i++){const v=Math.abs(raw[i]);if(v>peak)peak=v}
+  if(peak<0.01)return null;
+  const th=peak*0.06,pad=Math.floor(sr*0.12);
+  let a=0,b=raw.length-1;
+  while(a<raw.length&&Math.abs(raw[a])<th)a++;
+  while(b>a&&Math.abs(raw[b])<th)b--;
+  a=Math.max(0,a-pad);b=Math.min(raw.length,b+pad*2);
+  const seg=raw.slice(a,b);
+  const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  const oc=new OAC(1,seg.length,sr);
+  const buf=oc.createBuffer(1,seg.length,sr);buf.getChannelData(0).set(seg);
+  const s=oc.createBufferSource();s.buffer=buf;
+  const pre=oc.createGain();pre.gain.value=0.7/peak;
+  const hp=oc.createBiquadFilter();hp.type='highpass';hp.frequency.value=260;hp.Q.value=0.7;
+  const pk=oc.createBiquadFilter();pk.type='peaking';pk.frequency.value=2600;pk.Q.value=0.9;pk.gain.value=6;
+  const comp=oc.createDynamicsCompressor();
+  comp.threshold.value=-30;comp.knee.value=6;comp.ratio.value=8;comp.attack.value=0.003;comp.release.value=0.15;
+  s.connect(pre);pre.connect(hp);hp.connect(pk);pk.connect(comp);comp.connect(oc.destination);
+  s.start();
+  const out=await new Promise((res,rej)=>{const p=oc.startRendering();if(p&&p.then)p.then(res,rej);else oc.oncomplete=e=>res(e.renderedBuffer)});
+  const d=out.getChannelData(0);
+  let m=0;for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>m)m=v}
+  if(m>0){const g=0.97/m;for(let i=0;i<d.length;i++)d[i]*=g}
+  const f=Math.min(d.length,Math.floor(sr*0.01));
+  for(let i=0;i<f;i++){d[i]*=i/f;d[d.length-1-i]*=i/f}
+  return new Float32Array(d);
+}
+
+/* ---------- playback ---------- */
+function playBuffer(data,sr,tok){
+  return new Promise(res=>{
+    if(tok!==playToken)return res();
+    const c=getCtx();
+    const b=c.createBuffer(1,data.length,sr);b.getChannelData(0).set(data);
+    const s=c.createBufferSource();s.buffer=b;s.connect(c.destination);
+    s.onended=()=>res();current.push(s);s.start();
+  });
+}
+function chime(tok){
+  if(tok!==playToken)return Promise.resolve();
+  const c=getCtx(),t0=c.currentTime+0.03;
+  [[1046.5,0],[784,0.42]].forEach(([f,dt])=>{
+    [1,2.01].forEach((h,k)=>{
+      const o=c.createOscillator(),g=c.createGain();
+      o.type=k?'sine':'triangle';o.frequency.value=f*h;
+      const v=k?0.18:0.62;
+      g.gain.setValueAtTime(0,t0+dt);g.gain.linearRampToValueAtTime(v,t0+dt+0.01);g.gain.exponentialRampToValueAtTime(0.001,t0+dt+1.1);
+      o.connect(g);g.connect(c.destination);o.start(t0+dt);o.stop(t0+dt+1.15);current.push(o);
+    });
+  });
+  return wait(1250);
+}
+function speak(text,tok){
+  return new Promise(res=>{
+    if(tok!==playToken||!window.speechSynthesis)return res();
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang='ja-JP';u.rate=0.9;u.pitch=1.1;u.volume=1;
+    const v=speechSynthesis.getVoices().find(v=>/^ja/i.test(v.lang));if(v)u.voice=v;
+    let done=false;const fin=()=>{if(!done){done=true;res()}};
+    u.onend=fin;u.onerror=fin;setTimeout(fin,15000);
+    speechSynthesis.speak(u);
+  });
+}
+async function playItem(item){
+  stopPlay();
+  const tok=++playToken;
+  setSession('playback');getCtx();
+  $('#stopbar').classList.add('on');
+  const label=item.name||'いまの録音';
+  for(let i=0;i<repeat&&tok===playToken;i++){
+    setStatus('再生中：'+label+(repeat>1?'（'+(i+1)+'/'+repeat+'）':''));
+    if($('#optChime').checked)await chime(tok);
+    if(item.type==='tts')await speak(item.name,tok);else await playBuffer(item.data,item.sr,tok);
+    if(i<repeat-1)await wait(700);
+  }
+  if(tok===playToken){$('#stopbar').classList.remove('on');setStatus('ボタンを押しながら話してください');current=[]}
+}
+function stopPlay(){
+  playToken++;
+  current.forEach(n=>{try{n.stop()}catch(e){}});current=[];
+  try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}
+  $('#stopbar').classList.remove('on');
+}
+
+/* ---------- list ---------- */
+const playIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>';
+function render(){
+  const all=[...clips.slice().sort((a,b)=>b.created-a.created),...PRESETS.filter(p=>!hidden.includes(p.id)),...ttsAdded];
+  listEl.innerHTML=all.length?all.map(c=>`<li class="clip"><button class="play" data-id="${esc(c.id)}" aria-label="${esc(c.name)}を鳴らす">${playIcon}</button><div class="nm">${esc(c.name)}<small>${c.type==='tts'?'読み上げ':'自分の声 ・ '+(c.data.length/c.sr).toFixed(1)+'秒'}</small></div><button class="del" data-del="${esc(c.id)}">削除</button></li>`).join(''):'<li class="muted">まだありません。録音して「保存」するか、下で言葉を追加してください。</li>';
+}
+let hidden=[],ttsAdded=[];
+function loadPrefs(){try{const p=JSON.parse(localStorage.getItem('megaphone-prefs')||'{}');hidden=p.hidden||[];ttsAdded=p.tts||[];if(p.repeat)setRepeat(p.repeat);if(p.chime===false)$('#optChime').checked=false;if(p.auto===false)$('#optAuto').checked=false}catch(e){}}
+function savePrefs(){try{localStorage.setItem('megaphone-prefs',JSON.stringify({hidden,tts:ttsAdded,repeat,chime:$('#optChime').checked,auto:$('#optAuto').checked}))}catch(e){}}
+function findItem(id){return clips.find(c=>c.id===id)||PRESETS.find(c=>c.id===id)||ttsAdded.find(c=>c.id===id)}
+listEl.addEventListener('click',async e=>{
+  const p=e.target.closest('[data-id]'),d=e.target.closest('[data-del]');
+  if(p){const it=findItem(p.dataset.id);if(it)playItem(it)}
+  if(d){
+    const id=d.dataset.del;
+    if(clips.some(c=>c.id===id)){clips=clips.filter(c=>c.id!==id);await dbDel(id)}
+    else if(PRESETS.some(c=>c.id===id))hidden.push(id);
+    else ttsAdded=ttsAdded.filter(c=>c.id!==id);
+    savePrefs();render();
+  }
+});
+
+/* ---------- controls ---------- */
+function setRepeat(r){repeat=r;document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.r===r)))}
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{setRepeat(+b.dataset.r);savePrefs()}));
+$('#optChime').addEventListener('change',savePrefs);$('#optAuto').addEventListener('change',savePrefs);
+hold.addEventListener('pointerdown',e=>{e.preventDefault();try{hold.setPointerCapture(e.pointerId)}catch(_){}startRec()});
+['pointerup','pointercancel','lostpointercapture'].forEach(t=>hold.addEventListener(t,()=>stopRec()));
+hold.addEventListener('contextmenu',e=>e.preventDefault());
+hold.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();startRec()}});
+hold.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();stopRec()}});
+$('#replay').addEventListener('click',()=>{if(lastClip)playItem(lastClip)});
+$('#save').addEventListener('click',async()=>{
+  if(!lastClip)return;
+  const now=new Date();
+  const nm=$('#saveName').value.trim()||('録音 '+now.getHours()+':'+String(now.getMinutes()).padStart(2,'0'));
+  const item={...lastClip,id:'r'+Date.now(),name:nm,created:Date.now()};
+  const ok=await dbPut(item);
+  clips.push(item);render();
+  $('#saveName').value='';$('#save').disabled=true;
+  setStatus(ok?'「'+nm+'」を保存しました':'保存しました（このブラウザでは閉じると消えます）');
+});
+$('#addtts').addEventListener('submit',e=>{
+  e.preventDefault();const t=$('#ttsText').value.trim();if(!t)return;
+  ttsAdded.push({id:'u'+Date.now(),type:'tts',name:t});$('#ttsText').value='';savePrefs();render();
+});
+$('#stop').addEventListener('click',()=>{stopPlay();setStatus('止めました')});
+if(window.speechSynthesis)speechSynthesis.getVoices();
+
+/* ---------- boot ---------- */
+if(!canMic){$('#nomic').style.display='block';hold.disabled=true;hold.style.opacity='.55';setStatus('この画面では録音できません')}
+loadPrefs();
+dbAll().then(r=>{if(r)clips=r.filter(c=>c&&c.data);render()});
+render();
+}
+</script>
+</body>
+</html>
